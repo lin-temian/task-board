@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskBoard — Доска задач</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">◈</div>
+    TaskBoard
+  </div>
+  <div class="top-actions">
+    <button class="btn-add-top" onclick="openModal()">+ Новая задача</button>
+    <div class="top-stats" id="topStats"></div>
+  </div>
+</div>
+
+<!-- BOARD -->
+<div class="board" id="board">
+  <div class="col" data-col="todo">
+    <div class="col-head">
+      <div class="col-title">
+        <span class="col-dot dot-todo"></span>
+        К выполнению
+      </div>
+      <div class="col-count" id="cnt-todo">0</div>
+    </div>
+    <div class="col-body" id="col-todo"
+      ondragover="dragOver(event)" ondrop="drop(event,'todo')"
+      ondragleave="dragLeave(event)">
+    </div>
+    <button class="col-add-btn" onclick="openModal('todo')">+ Добавить</button>
+  </div>
+
+  <div class="col" data-col="inprogress">
+    <div class="col-head">
+      <div class="col-title">
+        <span class="col-dot dot-inprogress"></span>
+        В работе
+      </div>
+      <div class="col-count" id="cnt-inprogress">0</div>
+    </div>
+    <div class="col-body" id="col-inprogress"
+      ondragover="dragOver(event)" ondrop="drop(event,'inprogress')"
+      ondragleave="dragLeave(event)">
+    </div>
+    <button class="col-add-btn" onclick="openModal('inprogress')">+ Добавить</button>
+  </div>
+
+  <div class="col" data-col="review">
+    <div class="col-head">
+      <div class="col-title">
+        <span class="col-dot dot-review"></span>
+        На проверке
+      </div>
+      <div class="col-count" id="cnt-review">0</div>
+    </div>
+    <div class="col-body" id="col-review"
+      ondragover="dragOver(event)" ondrop="drop(event,'review')"
+      ondragleave="dragLeave(event)">
+    </div>
+    <button class="col-add-btn" onclick="openModal('review')">+ Добавить</button>
+  </div>
+
+  <div class="col" data-col="done">
+    <div class="col-head">
+      <div class="col-title">
+        <span class="col-dot dot-done"></span>
+        Готово
+      </div>
+      <div class="col-count" id="cnt-done">0</div>
+    </div>
+    <div class="col-body" id="col-done"
+      ondragover="dragOver(event)" ondrop="drop(event,'done')"
+      ondragleave="dragLeave(event)">
+    </div>
+    <button class="col-add-btn" onclick="openModal('done')">+ Добавить</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Новая задача</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Название *</label>
+        <input type="text" id="taskTitle" placeholder="Что нужно сделать?">
+      </div>
+      <div class="field">
+        <label>Описание</label>
+        <textarea id="taskDesc" placeholder="Подробности (необязательно)" rows="3"></textarea>
+      </div>
+      <div class="modal-row">
+        <div class="field">
+          <label>Статус</label>
+          <select id="taskStatus">
+            <option value="todo">К выполнению</option>
+            <option value="inprogress">В работе</option>
+            <option value="review">На проверке</option>
+            <option value="done">Готово</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Приоритет</label>
+          <select id="taskPriority">
+            <option value="low">Низкий</option>
+            <option value="medium" selected>Средний</option>
+            <option value="high">Высокий</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-row">
+        <div class="field">
+          <label>Тег</label>
+          <select id="taskTag">
+            <option value="">— без тега —</option>
+            <option value="design">Design</option>
+            <option value="frontend">Frontend</option>
+            <option value="backend">Backend</option>
+            <option value="research">Research</option>
+            <option value="bug">Bug</option>
+            <option value="idea">Idea</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Дедлайн</label>
+          <input type="date" id="taskDeadline">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" id="saveBtn" onclick="saveTask()">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARD CONTEXT MENU -->
+<div class="ctx-menu" id="ctxMenu">
+  <button onclick="ctxMove('todo')">📋 К выполнению</button>
+  <button onclick="ctxMove('inprogress')">⚡ В работу</button>
+  <button onclick="ctxMove('review')">🔍 На проверку</button>
+  <button onclick="ctxMove('done')">✅ Готово</button>
+  <div class="ctx-divider"></div>
+  <button onclick="ctxEdit()">✏️ Редактировать</button>
+  <button class="ctx-danger" onclick="ctxDelete()">🗑 Удалить</button>
+</div>
+
+<script>
+const KEY = 'taskboard_v1';
+let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
+let dragId = null, editId = null, ctxId = null;
+let defaultCol = 'todo';
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(tasks)); }
+function uid(){ return Date.now() + Math.random().toString(36).slice(2,7); }
+
+const PRIORITY = { low:'🟢',medium:'🟡',high:'🔴' };
+const PRIORITY_LABEL = { low:'Низкий',medium:'Средний',high:'Высокий' };
+const TAG_COLORS = {
+  design:'#a78bfa', frontend:'#60a5fa', backend:'#34d399',
+  research:'#fbbf24', bug:'#f87171', idea:'#fb923c'
+};
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function today(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function isOverdue(dl){ return dl && dl < today(); }
+
+// ── RENDER ──
+function render(){
+  ['todo','inprogress','review','done'].forEach(col => {
+    const colTasks = tasks.filter(t=>t.col===col);
+    const body = document.getElementById('col-'+col);
+    document.getElementById('cnt-'+col).textContent = colTasks.length || '';
+    if(!colTasks.length){
+      body.innerHTML = `<div class="empty-col">Перетащи сюда</div>`;
+      return;
+    }
+    body.innerHTML = colTasks.map(t => cardHTML(t)).join('');
+    // bind drag
+    body.querySelectorAll('.task-card').forEach(el => {
+      el.addEventListener('dragstart', e => {
+        dragId = el.dataset.id;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
+      el.addEventListener('contextmenu', e => openCtx(e, el.dataset.id));
+    });
+  });
+  renderStats();
+}
+
+function cardHTML(t){
+  const overdue = isOverdue(t.deadline);
+  const tagC = t.tag ? TAG_COLORS[t.tag] : null;
+  return `
+    <div class="task-card ${t.col==='done'?'card-done':''}"
+         data-id="${t.id}" draggable="true">
+      <div class="card-header">
+        <div class="card-priority" title="${PRIORITY_LABEL[t.priority]}">${PRIORITY[t.priority]||'🟡'}</div>
+        ${t.tag ? `<span class="card-tag" style="background:${tagC}22;color:${tagC};border-color:${tagC}44">${t.tag}</span>` : ''}
+        <button class="card-menu" onclick="openCtx(event,'${t.id}')">⋯</button>
+      </div>
+      <div class="card-title">${escHtml(t.title)}</div>
+      ${t.desc ? `<div class="card-desc">${escHtml(t.desc)}</div>` : ''}
+      ${t.deadline ? `<div class="card-deadline ${overdue?'overdue':''}">📅 ${t.deadline}${overdue?' — просрочено':''}</div>` : ''}
+      <div class="card-footer">
+        <div class="card-id">#${t.id.slice(-4)}</div>
+        ${t.col==='done' ? '<div class="card-done-badge">✓ Готово</div>' : ''}
+      </div>
+    </div>`;
+}
+
+function escHtml(s){ const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+
+function renderStats(){
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.col==='done').length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('topStats').innerHTML =
+    `<span>${done}/${total} выполнено</span><div class="top-progress"><div class="top-progress-fill" style="width:${pct}%"></div></div>`;
+}
+
+// ── DRAG ──
+function dragOver(e){
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+  e.dataTransfer.dropEffect = 'move';
+}
+function dragLeave(e){ e.currentTarget.classList.remove('drag-over'); }
+function drop(e, col){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if(!dragId) return;
+  const task = tasks.find(t=>t.id===dragId);
+  if(task){ task.col=col; save(); render(); }
+  dragId = null;
+}
+
+// ── MODAL ──
+function openModal(col='todo'){
+  editId = null;
+  defaultCol = col;
+  document.getElementById('modalTitle').textContent = 'Новая задача';
+  document.getElementById('saveBtn').textContent = 'Создать';
+  document.getElementById('taskTitle').value='';
+  document.getElementById('taskDesc').value='';
+  document.getElementById('taskStatus').value=col;
+  document.getElementById('taskPriority').value='medium';
+  document.getElementById('taskTag').value='';
+  document.getElementById('taskDeadline').value='';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('taskTitle').focus(),100);
+}
+
+function openEditModal(id){
+  const t = tasks.find(x=>x.id===id);
+  if(!t) return;
+  editId = id;
+  document.getElementById('modalTitle').textContent = 'Редактировать задачу';
+  document.getElementById('saveBtn').textContent = 'Сохранить';
+  document.getElementById('taskTitle').value = t.title;
+  document.getElementById('taskDesc').value = t.desc||'';
+  document.getElementById('taskStatus').value = t.col;
+  document.getElementById('taskPriority').value = t.priority||'medium';
+  document.getElementById('taskTag').value = t.tag||'';
+  document.getElementById('taskDeadline').value = t.deadline||'';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('taskTitle').focus(),100);
+}
+
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); editId=null; }
+function closeModalOutside(e){ if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); closeCtx(); } });
+document.getElementById('taskTitle').addEventListener('keydown',e=>{ if(e.key==='Enter') saveTask(); });
+
+function saveTask(){
+  const title = document.getElementById('taskTitle').value.trim();
+  if(!title){ document.getElementById('taskTitle').style.borderColor='#f87171'; return; }
+  document.getElementById('taskTitle').style.borderColor='';
+  const t = {
+    id: editId || uid(),
+    title,
+    desc:     document.getElementById('taskDesc').value.trim(),
+    col:      document.getElementById('taskStatus').value,
+    priority: document.getElementById('taskPriority').value,
+    tag:      document.getElementById('taskTag').value,
+    deadline: document.getElementById('taskDeadline').value,
+    created:  editId ? (tasks.find(x=>x.id===editId)||{}).created || today() : today()
+  };
+  if(editId){ tasks = tasks.map(x=>x.id===editId?t:x); }
+  else { tasks.push(t); }
+  save(); render(); closeModal();
+}
+
+// ── CONTEXT MENU ──
+function openCtx(e, id){
+  if(e && e.preventDefault) e.preventDefault();
+  ctxId = id;
+  const menu = document.getElementById('ctxMenu');
+  menu.style.display='block';
+  const x = (e.clientX||e.pageX||200), y = (e.clientY||e.pageY||200);
+  menu.style.left = Math.min(x, window.innerWidth-180)+'px';
+  menu.style.top  = Math.min(y, window.innerHeight-220)+'px';
+}
+function closeCtx(){ document.getElementById('ctxMenu').style.display='none'; ctxId=null; }
+document.addEventListener('click', e=>{ if(!e.target.closest('.ctx-menu')&&!e.target.closest('.card-menu')) closeCtx(); });
+
+function ctxMove(col){ if(!ctxId)return; const t=tasks.find(x=>x.id===ctxId); if(t){t.col=col;save();render();} closeCtx(); }
+function ctxEdit(){ const id=ctxId; closeCtx(); openEditModal(id); }
+function ctxDelete(){ if(!ctxId)return; if(!confirm('Удалить задачу?'))return; tasks=tasks.filter(x=>x.id!==ctxId); save();render(); closeCtx(); }
+
+// ── SEED DATA ──
+function seedIfEmpty(){
+  if(tasks.length) return;
+  const seed = [
+    {id:uid(),title:'Изучить CSS Grid',desc:'Пройти туториал и сделать пример',col:'done',priority:'medium',tag:'frontend',deadline:'',created:today()},
+    {id:uid(),title:'Сделать адаптив для мобилки',desc:'Проверить на 375px и 768px',col:'inprogress',priority:'high',tag:'frontend',deadline:today(),created:today()},
+    {id:uid(),title:'Нарисовать иконки в Figma',desc:'',col:'todo',priority:'low',tag:'design',deadline:'',created:today()},
+    {id:uid(),title:'Написать README для проекта',desc:'Описать технологии, скриншоты',col:'review',priority:'medium',tag:'',deadline:'',created:today()},
+    {id:uid(),title:'Добавить анимации при загрузке',desc:'Skeleton placeholders',col:'todo',priority:'medium',tag:'frontend',deadline:'',created:today()},
+    {id:uid(),title:'Исправить баг с overflow на iOS',desc:'Safari обрезает контент',col:'todo',priority:'high',tag:'bug',deadline:'',created:today()},
+  ];
+  tasks = seed; save();
+}
+
+seedIfEmpty();
+render();
+</script>
+</body>
+</html>
